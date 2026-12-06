@@ -100,13 +100,23 @@ document.getElementById('standard-draft').addEventListener('click', () => {
         <h3>Standard Draft - Select Sets</h3>
         <div id="set-checkboxes"></div>
         <button id="confirm-sets">Confirm Sets</button>
-        <div id="protocol-cards"></div>
         <button id="start-over-button">Start Over</button>
+        <div id="protocol-cards"></div>
     `;
     initializeSetSelection(); // Reinitialize set selection
     selectedSets = new Set(protocols.map(p => p.Set)); // Default to all sets
     displayProtocols(); // Display protocols dynamically
 });
+
+// --- Config panel mutual exclusion ---
+
+// Ensure only one config panel is visible at a time
+function showConfigPanel(panelId) {
+    // Hide both first, then reveal the requested one
+    hideBlindEliminationConfig();
+    hideRandomDraftConfig();
+    document.getElementById(panelId).classList.remove('hidden');
+}
 
 // --- Blind Elimination config: radio options for pool size ---
 
@@ -161,7 +171,6 @@ function setBlindEliminationSelection(value) {
 }
 
 function showBlindEliminationConfig() {
-    const config = document.getElementById('blind-elimination-config');
     const error = document.getElementById('blind-elimination-error');
 
     error.textContent = '';
@@ -170,7 +179,7 @@ function showBlindEliminationConfig() {
     // Pre-select the default each time the panel opens
     setBlindEliminationSelection(BLIND_POOL_DEFAULT);
 
-    config.classList.remove('hidden');
+    showConfigPanel('blind-elimination-config');
 
     // Focus the selected radio for keyboard users
     const selectedRadio = document.querySelector('input[name="blind-pool-size"]:checked');
@@ -182,6 +191,7 @@ function hideBlindEliminationConfig() {
 }
 
 function proceedWithBlindElimination(poolSize) {
+    if (draftType === 'random') return; // stale handler guard
     blindEliminationPoolSize = poolSize;
     draftType = 'blind-elimination';
 
@@ -192,8 +202,8 @@ function proceedWithBlindElimination(poolSize) {
         <p>Pool size after blind elimination: <b>${blindEliminationPoolSize}</b></p>
         <div id="set-checkboxes"></div>
         <button id="confirm-sets">Confirm Sets</button>
-        <div id="protocol-cards"></div>
         <button id="start-over-button">Start Over</button>
+        <div id="protocol-cards"></div>
     `;
     initializeSetSelection();
     selectedSets = new Set(protocols.map(p => p.Set));
@@ -292,7 +302,6 @@ function setRandomDraftSelection(value) {
 }
 
 function showRandomDraftConfig() {
-    const config = document.getElementById('random-draft-config');
     const error = document.getElementById('random-draft-error');
 
     error.textContent = '';
@@ -300,7 +309,7 @@ function showRandomDraftConfig() {
 
     setRandomDraftSelection(RANDOM_PLAYERS_DEFAULT);
 
-    config.classList.remove('hidden');
+    showConfigPanel('random-draft-config');
 
     const selectedRadio = document.querySelector('input[name="random-player-count"]:checked');
     if (selectedRadio) selectedRadio.focus();
@@ -311,6 +320,7 @@ function hideRandomDraftConfig() {
 }
 
 function proceedWithRandomDraft(playerCount) {
+    if (draftType === 'blind-elimination') return; // stale handler guard
     randomPlayerCount = playerCount;
     draftType = 'random';
 
@@ -321,8 +331,8 @@ function proceedWithRandomDraft(playerCount) {
         <p>Players: <b>${randomPlayerCount}</b> &mdash; protocols required: <b>${randomPlayerCount * 3}</b></p>
         <div id="set-checkboxes"></div>
         <button id="confirm-sets">Confirm Sets</button>
-        <div id="protocol-cards"></div>
         <button id="start-over-button">Start Over</button>
+        <div id="protocol-cards"></div>
     `;
     initializeSetSelection();
     selectedSets = new Set(protocols.map(p => p.Set));
