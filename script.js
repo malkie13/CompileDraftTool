@@ -7,11 +7,17 @@ let selectedSets = new Set();
 let currentPlayer = 1; // Tracks the current player (1 or 2)
 let selectionsRemaining = 0; // Tracks how many selections the current player must make
 let blindEliminationPoolSize = 9; // Number of protocols after blind elimination (min 8, max 12)
+let randomPlayerCount = 2; // Number of players for Random Draft (1–8)
 
 // Blind Elimination pool-size constraints
 const BLIND_POOL_MIN = 8;
 const BLIND_POOL_MAX = 12;
 const BLIND_POOL_DEFAULT = 9;
+
+// Random Draft player-count constraints
+const RANDOM_PLAYERS_MIN = 1;
+const RANDOM_PLAYERS_MAX = 8;
+const RANDOM_PLAYERS_DEFAULT = 2;
 
 // Load protocols.json
 fetch('protocols.json')
@@ -21,8 +27,9 @@ fetch('protocols.json')
         initializeSetSelection();
     });
 
-// Build the Blind Elimination radio options once at startup
+// Build the config-panel radio options once at startup
 buildBlindEliminationOptions();
+buildRandomDraftOptions();
 
 // Initialize set selection
 function initializeSetSelection() {
@@ -63,10 +70,17 @@ function confirmSets() {
     selectedSets = new Set([...document.querySelectorAll('#set-checkboxes input:checked')].map(input => input.value));
     availablePool = protocols.filter(p => selectedSets.has(p.Set));
 
-    // Error checking for minimum protocols
-    if ((draftType === 'standard' && availablePool.length < 7) ||
-        (draftType === 'blind-elimination' && availablePool.length < blindEliminationPoolSize)) {
-        const required = draftType === 'standard' ? 7 : blindEliminationPoolSize;
+    // Error checking for minimum protocols per draft type
+    let required = 0;
+    if (draftType === 'standard') {
+        required = 7;
+    } else if (draftType === 'blind-elimination') {
+        required = blindEliminationPoolSize;
+    } else if (draftType === 'random') {
+        required = randomPlayerCount * 3;
+    }
+
+    if (availablePool.length < required) {
         alert(`Not enough protocols in the selected sets. Required: ${required}`);
         return;
     }
@@ -120,7 +134,7 @@ function buildBlindEliminationOptions() {
 
         // Toggle the .selected class when the radio changes
         radio.addEventListener('change', () => {
-            document.querySelectorAll('.pool-size-option').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('#blind-elimination-options .pool-size-option').forEach(el => el.classList.remove('selected'));
             label.classList.add('selected');
             document.getElementById('blind-elimination-error').classList.add('hidden');
         });
@@ -134,7 +148,7 @@ function buildBlindEliminationOptions() {
 }
 
 function setBlindEliminationSelection(value) {
-    document.querySelectorAll('.pool-size-option').forEach(label => {
+    document.querySelectorAll('#blind-elimination-options .pool-size-option').forEach(label => {
         const radio = label.querySelector('input[type="radio"]');
         if (radio.value === String(value)) {
             radio.checked = true;
@@ -228,6 +242,134 @@ document.getElementById('blind-elimination-config').addEventListener('keydown', 
     }
 });
 
+// --- Random Draft config: radio options for player count ---
+
+function buildRandomDraftOptions() {
+    const container = document.getElementById('random-draft-options');
+    if (!container) return;
+    container.innerHTML = '';
+
+    for (let count = RANDOM_PLAYERS_MIN; count <= RANDOM_PLAYERS_MAX; count++) {
+        const label = document.createElement('label');
+        label.className = 'pool-size-option';
+
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'random-player-count';
+        radio.value = count;
+
+        const span = document.createElement('span');
+        span.textContent = count;
+
+        label.appendChild(radio);
+        label.appendChild(span);
+        container.appendChild(label);
+
+        radio.addEventListener('change', () => {
+            document.querySelectorAll('#random-draft-options .pool-size-option').forEach(el => el.classList.remove('selected'));
+            label.classList.add('selected');
+            document.getElementById('random-draft-error').classList.add('hidden');
+        });
+
+        label.addEventListener('click', () => {
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change'));
+        });
+    }
+}
+
+function setRandomDraftSelection(value) {
+    document.querySelectorAll('#random-draft-options .pool-size-option').forEach(label => {
+        const radio = label.querySelector('input[type="radio"]');
+        if (radio.value === String(value)) {
+            radio.checked = true;
+            label.classList.add('selected');
+        } else {
+            radio.checked = false;
+            label.classList.remove('selected');
+        }
+    });
+}
+
+function showRandomDraftConfig() {
+    const config = document.getElementById('random-draft-config');
+    const error = document.getElementById('random-draft-error');
+
+    error.textContent = '';
+    error.classList.add('hidden');
+
+    setRandomDraftSelection(RANDOM_PLAYERS_DEFAULT);
+
+    config.classList.remove('hidden');
+
+    const selectedRadio = document.querySelector('input[name="random-player-count"]:checked');
+    if (selectedRadio) selectedRadio.focus();
+}
+
+function hideRandomDraftConfig() {
+    document.getElementById('random-draft-config').classList.add('hidden');
+}
+
+function proceedWithRandomDraft(playerCount) {
+    randomPlayerCount = playerCount;
+    draftType = 'random';
+
+    document.getElementById('draft-type').classList.add('hidden');
+    document.getElementById('set-selection').classList.remove('hidden');
+    document.getElementById('set-selection').innerHTML = `
+        <h3>Random Draft - Select Sets</h3>
+        <p>Players: <b>${randomPlayerCount}</b> &mdash; protocols required: <b>${randomPlayerCount * 3}</b></p>
+        <div id="set-checkboxes"></div>
+        <button id="confirm-sets">Confirm Sets</button>
+        <div id="protocol-cards"></div>
+        <button id="start-over-button">Start Over</button>
+    `;
+    initializeSetSelection();
+    selectedSets = new Set(protocols.map(p => p.Set));
+    displayProtocols();
+}
+
+// --- Random Draft config event listeners ---
+
+document.getElementById('random-draft').addEventListener('click', () => {
+    showRandomDraftConfig();
+});
+
+document.getElementById('random-draft-cancel').addEventListener('click', () => {
+    hideRandomDraftConfig();
+});
+
+document.getElementById('random-draft-confirm').addEventListener('click', () => {
+    const selected = document.querySelector('input[name="random-player-count"]:checked');
+    const error = document.getElementById('random-draft-error');
+
+    if (!selected) {
+        error.textContent = 'Please select a number of players before continuing.';
+        error.classList.remove('hidden');
+        return;
+    }
+
+    const playerCount = Number(selected.value);
+    if (!Number.isInteger(playerCount) || playerCount < RANDOM_PLAYERS_MIN || playerCount > RANDOM_PLAYERS_MAX) {
+        error.textContent = `Please select a number between ${RANDOM_PLAYERS_MIN} and ${RANDOM_PLAYERS_MAX}.`;
+        error.classList.remove('hidden');
+        return;
+    }
+
+    error.classList.add('hidden');
+    proceedWithRandomDraft(playerCount);
+});
+
+document.getElementById('random-draft-config').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('random-draft-confirm').click();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        hideRandomDraftConfig();
+    }
+});
+
 // Display protocols dynamically
 function displayProtocols() {
     const protocolCards = document.getElementById('protocol-cards');
@@ -254,6 +396,8 @@ function startDraftProcess() {
         standardDraft();
     } else if (draftType === 'blind-elimination') {
         blindEliminationDraft();
+    } else if (draftType === 'random') {
+        randomDraft();
     }
 }
 
@@ -367,6 +511,55 @@ function blindEliminationDraft() {
     });
 }
 
+// Random Draft logic: deal 3 unique protocols to each player at random
+function randomDraft() {
+    // Shuffle a copy of the available pool (Fisher–Yates)
+    const shuffled = availablePool.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    // Deal 3 per player; the confirmSets() check guarantees enough cards exist
+    const pools = [];
+    for (let p = 0; p < randomPlayerCount; p++) {
+        pools.push(shuffled.slice(p * 3, p * 3 + 3));
+    }
+
+    endRandomDraft(pools);
+}
+
+// Render Random Draft results
+function endRandomDraft(pools) {
+    const results = document.getElementById('results');
+    const draftProcess = document.getElementById('draft-process');
+
+    availablePool = [];
+    draftProcess.classList.add('hidden');
+
+    // Build one section per player
+    const poolsHtml = pools.map((pool, idx) => `
+        <h4>Player ${idx + 1} Pool</h4>
+        <div id="player${idx + 1}-pool">
+            ${pool.map(p => `
+                <div class="protocol-card ${p.Protocol.toLowerCase().replace(/\s+/g, '-')}">
+                    <strong>${p.Protocol}</strong><br>
+                    ${p.Top}<br>
+                    ${p.Bottom}<br>
+                    <em><b>Set: ${p.Set}</b></em>
+                </div>
+            `).join('')}
+        </div>
+    `).join('');
+
+    results.classList.remove('hidden');
+    results.innerHTML = `
+        <h3>Random Draft Results</h3>
+        ${poolsHtml}
+        <button id="start-over-button">Start Over</button>
+    `;
+}
+
 // End the draft and display results
 function endDraft() {
     const results = document.getElementById('results');
@@ -416,11 +609,13 @@ function resetApp() {
     selectedSets = new Set();
     currentPlayer = 1;
     selectionsRemaining = 0;
-    blindEliminationPoolSize = 9; // Reset to default
+    blindEliminationPoolSize = BLIND_POOL_DEFAULT;
+    randomPlayerCount = RANDOM_PLAYERS_DEFAULT;
 
     // Reset the UI
     document.getElementById('draft-type').classList.remove('hidden');
     hideBlindEliminationConfig();
+    hideRandomDraftConfig();
     document.getElementById('set-selection').classList.add('hidden');
     document.getElementById('protocol-display').classList.add('hidden');
     document.getElementById('draft-process').classList.add('hidden');

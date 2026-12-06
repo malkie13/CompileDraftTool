@@ -95,7 +95,13 @@ button:hover {
 }
 
 #player1-pool,
-#player2-pool {
+#player2-pool,
+#player3-pool,
+#player4-pool,
+#player5-pool,
+#player6-pool,
+#player7-pool,
+#player8-pool {
     display: flex;
     flex-wrap: wrap;
     margin: 3px;
@@ -259,4 +265,22 @@ For new protocols, copy / paste the following code and modify as desired.
     font-weight: bold;
     margin-top: 8px;
     margin-bottom: 0;
+}
+
+/* ---- Random Draft config panel (reuses the pill styles) ---- */
+#random-draft-config {
+    margin-top: 15px;
+    padding: 15px;
+    border: 3px solid #ab20e6;
+    border-radius: 15px;
+    background: rgba(21, 33, 48, 0.5);
+    text-align: center;
+}
+
+#random-draft-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 12px 0;
 }

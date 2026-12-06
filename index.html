@@ -20,6 +20,7 @@
             <h3>Select Draft Type</h3>
             <button id="standard-draft">Standard Draft</button>
             <button id="blind-elimination-draft">Blind Elimination Draft</button>
+            <button id="random-draft">Random Draft</button>
 
             <!-- Blind Elimination pool size input (hidden until BE is selected) -->
             <div id="blind-elimination-config" class="hidden">
@@ -28,6 +29,15 @@
                 <button id="blind-elimination-confirm">Confirm</button>
                 <button id="blind-elimination-cancel">Cancel</button>
                 <p id="blind-elimination-error" class="input-error hidden"></p>
+            </div>
+
+            <!-- Random Draft player count input (hidden until Random is selected) -->
+            <div id="random-draft-config" class="hidden">
+                <p>Select the number of players:</p>
+                <div id="random-draft-options"></div>
+                <button id="random-draft-confirm">Confirm</button>
+                <button id="random-draft-cancel">Cancel</button>
+                <p id="random-draft-error" class="input-error hidden"></p>
             </div>
         </div>
 
