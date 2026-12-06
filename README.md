@@ -1,6 +1,8 @@
 # CompileDraftTool
 -UPDATE Dec 05, 2026-
-Added new feature - Random Draft: Prompts for a number of players, set selection, and then provides a randomly chosen set of three protocols per player (no duplicate protocols)
+Added new feature - Random Draft: Prompts for a number of players, set selection, and then provides a randomly chosen set of three protocols per player (no duplicate protocols).
+Moved the Start Over button.
+
 -UPDATED Nov 25, 2026-
 Update to allow for the selection of different Blind Elimination Draft Pool sizes
 - Currently limited 8 to 12
