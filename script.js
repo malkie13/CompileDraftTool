@@ -20,10 +20,6 @@ const RANDOM_PLAYERS_MIN = 1;
 const RANDOM_PLAYERS_MAX = 8;
 const RANDOM_PLAYERS_DEFAULT = 2;
 
-// Random Draft floor for 6+ players when duplicates are allowed
-const RANDOM_DUPLICATE_FLOOR = 15;
-const RANDOM_DUPLICATE_FLOOR_PLAYER_THRESHOLD = 6;
-
 // Load protocols.json
 fetch('protocols.json')
     .then(response => response.json())
@@ -91,11 +87,13 @@ function confirmSets() {
     } else if (draftType === 'blind-elimination') {
         required = blindEliminationPoolSize;
     } else if (draftType === 'random') {
-        if (randomAllowDuplicates && randomPlayerCount >= RANDOM_DUPLICATE_FLOOR_PLAYER_THRESHOLD) {
-            // Duplicates on + 6+ players: floor of 15 protocols
-            required = RANDOM_DUPLICATE_FLOOR;
+        if (randomAllowDuplicates) {
+            // Duplicates on: a pool of 3 distinct protocols is enough,
+            // since each player draws 3 distinct cards from the same pool
+            // and cross-player overlaps are permitted.
+            required = 3;
         } else {
-            // Otherwise: 3 distinct protocols per player
+            // Duplicates off: every player needs 3 unique protocols.
             required = randomPlayerCount * 3;
         }
     }
@@ -358,12 +356,8 @@ function proceedWithRandomDraft(playerCount, allowDuplicates) {
 
     // Requirement label:
     // - Duplicates off: "X or more" where X = players * 3
-    // - Duplicates on + 6+ players: "15 or more"
-    // - Duplicates on + 1–5 players: "X or more" where X = players * 3
-    const showFloor = allowDuplicates && playerCount >= RANDOM_DUPLICATE_FLOOR_PLAYER_THRESHOLD;
-    const requirementValue = showFloor
-        ? RANDOM_DUPLICATE_FLOOR
-        : playerCount * 3;
+    // - Duplicates on: "3 or more" (regardless of player count)
+    const requirementValue = allowDuplicates ? 3 : playerCount * 3;
 
     document.getElementById('set-selection').innerHTML = `
         <h3>Random Draft - Select Sets</h3>
@@ -570,8 +564,8 @@ function randomDraft() {
 
     if (randomAllowDuplicates) {
         // Each player draws 3 distinct protocols from the full pool.
-        // Cross-player overlaps are permitted. With 6+ players the pool
-        // is guaranteed to be at least 15 (see confirmSets), so every
+        // Cross-player overlaps are permitted. The pool is guaranteed to
+        // contain at least 3 protocols (see confirmSets), so every
         // slice(0, 3) returns exactly 3 cards.
         pools = [];
         for (let p = 0; p < randomPlayerCount; p++) {
