@@ -20,6 +20,10 @@ const RANDOM_PLAYERS_MIN = 1;
 const RANDOM_PLAYERS_MAX = 8;
 const RANDOM_PLAYERS_DEFAULT = 2;
 
+// Random Draft floor for 6+ players when duplicates are allowed
+const RANDOM_DUPLICATE_FLOOR = 15;
+const RANDOM_DUPLICATE_FLOOR_PLAYER_THRESHOLD = 6;
+
 // Load protocols.json
 fetch('protocols.json')
     .then(response => response.json())
@@ -36,13 +40,22 @@ buildRandomDraftOptions();
 function initializeSetSelection() {
     const setCheckboxes = document.getElementById('set-checkboxes');
     const sets = new Set(protocols.map(p => p.Set));
-    
-    // Convert Set to Array and sort alphabetically
-    const sortedSets = Array.from(sets).sort();
-    
+
+    // Sort: MN* before AX*, then numerically within each group
+    const sortedSets = Array.from(sets).sort((a, b) => {
+        const groupOrder = { MN: 0, AX: 1 };
+        const groupA = groupOrder[a.slice(0, 2)] ?? 2;
+        const groupB = groupOrder[b.slice(0, 2)] ?? 2;
+        if (groupA !== groupB) return groupA - groupB;
+
+        const numA = parseInt(a.slice(2), 10) || 0;
+        const numB = parseInt(b.slice(2), 10) || 0;
+        return numA - numB;
+    });
+
     // Clear existing checkboxes first
     setCheckboxes.innerHTML = '';
-    
+
     // Create checkboxes in sorted order
     sortedSets.forEach(set => {
         const label = document.createElement('label');
@@ -78,9 +91,13 @@ function confirmSets() {
     } else if (draftType === 'blind-elimination') {
         required = blindEliminationPoolSize;
     } else if (draftType === 'random') {
-        // Always require at least 3 protocols per player in the pool,
-        // regardless of whether duplicates across players are allowed.
-        required = randomPlayerCount * 3;
+        if (randomAllowDuplicates && randomPlayerCount >= RANDOM_DUPLICATE_FLOOR_PLAYER_THRESHOLD) {
+            // Duplicates on + 6+ players: floor of 15 protocols
+            required = RANDOM_DUPLICATE_FLOOR;
+        } else {
+            // Otherwise: 3 distinct protocols per player
+            required = randomPlayerCount * 3;
+        }
     }
 
     if (availablePool.length < required) {
@@ -338,9 +355,19 @@ function proceedWithRandomDraft(playerCount, allowDuplicates) {
     const duplicatesNote = allowDuplicates
         ? ' &mdash; cross-player duplicates allowed'
         : '';
+
+    // Requirement label:
+    // - Duplicates off: "X or more" where X = players * 3
+    // - Duplicates on + 6+ players: "15 or more"
+    // - Duplicates on + 1–5 players: "X or more" where X = players * 3
+    const showFloor = allowDuplicates && playerCount >= RANDOM_DUPLICATE_FLOOR_PLAYER_THRESHOLD;
+    const requirementValue = showFloor
+        ? RANDOM_DUPLICATE_FLOOR
+        : playerCount * 3;
+
     document.getElementById('set-selection').innerHTML = `
         <h3>Random Draft - Select Sets</h3>
-        <p>Players: <b>${randomPlayerCount}</b> &mdash; protocols required: <b>${randomPlayerCount * 3}</b>${duplicatesNote}</p>
+        <p>Players: <b>${randomPlayerCount}</b> &mdash; protocols required: <b>${requirementValue} or more</b>${duplicatesNote}</p>
         <div id="set-checkboxes"></div>
         <button id="confirm-sets">Confirm Sets</button>
         <button id="start-over-button">Start Over</button>
@@ -542,7 +569,10 @@ function randomDraft() {
     let pools;
 
     if (randomAllowDuplicates) {
-        // Each player draws 3 distinct protocols; different players may overlap.
+        // Each player draws 3 distinct protocols from the full pool.
+        // Cross-player overlaps are permitted. With 6+ players the pool
+        // is guaranteed to be at least 15 (see confirmSets), so every
+        // slice(0, 3) returns exactly 3 cards.
         pools = [];
         for (let p = 0; p < randomPlayerCount; p++) {
             const shuffled = availablePool.slice();
@@ -553,7 +583,8 @@ function randomDraft() {
             pools.push(shuffled.slice(0, 3));
         }
     } else {
-        // Single shuffle, deal disjoint chunks — no duplicates anywhere
+        // Single shuffle, deal disjoint chunks — no duplicates anywhere.
+        // Pool is guaranteed to be >= players * 3 by confirmSets.
         const shuffled = availablePool.slice();
         for (let i = shuffled.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
