@@ -1,6 +1,7 @@
 # CompileDraftTool
 -UPDATE Dec 05, 2026-
 Added new feature - Random Draft: Prompts for a number of players, set selection, and then provides a randomly chosen set of three protocols per player (no duplicate protocols).
+By default, it does not allow for duplicate protocols between player sets, however you can toggle duplicates and it will allow for the possibility of a given protocol showing up in multiple player's sets (this will mimic the event kit boosters, which are random, but may have multiple players having the same protocol).
 Moved the Start Over button.
 
 -UPDATED Nov 25, 2026-

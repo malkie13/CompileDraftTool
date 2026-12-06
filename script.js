@@ -8,6 +8,7 @@ let currentPlayer = 1; // Tracks the current player (1 or 2)
 let selectionsRemaining = 0; // Tracks how many selections the current player must make
 let blindEliminationPoolSize = 9; // Number of protocols after blind elimination (min 8, max 12)
 let randomPlayerCount = 2; // Number of players for Random Draft (1–8)
+let randomAllowDuplicates = false; // Whether Random Draft allows cross-player duplicates
 
 // Blind Elimination pool-size constraints
 const BLIND_POOL_MIN = 8;
@@ -77,6 +78,8 @@ function confirmSets() {
     } else if (draftType === 'blind-elimination') {
         required = blindEliminationPoolSize;
     } else if (draftType === 'random') {
+        // Always require at least 3 protocols per player in the pool,
+        // regardless of whether duplicates across players are allowed.
         required = randomPlayerCount * 3;
     }
 
@@ -309,6 +312,10 @@ function showRandomDraftConfig() {
 
     setRandomDraftSelection(RANDOM_PLAYERS_DEFAULT);
 
+    // Reset the duplicates toggle to off each time the panel opens
+    const duplicatesToggle = document.getElementById('random-allow-duplicates');
+    if (duplicatesToggle) duplicatesToggle.checked = false;
+
     showConfigPanel('random-draft-config');
 
     const selectedRadio = document.querySelector('input[name="random-player-count"]:checked');
@@ -319,16 +326,21 @@ function hideRandomDraftConfig() {
     document.getElementById('random-draft-config').classList.add('hidden');
 }
 
-function proceedWithRandomDraft(playerCount) {
+function proceedWithRandomDraft(playerCount, allowDuplicates) {
     if (draftType === 'blind-elimination') return; // stale handler guard
     randomPlayerCount = playerCount;
+    randomAllowDuplicates = allowDuplicates;
     draftType = 'random';
 
     document.getElementById('draft-type').classList.add('hidden');
     document.getElementById('set-selection').classList.remove('hidden');
+
+    const duplicatesNote = allowDuplicates
+        ? ' &mdash; cross-player duplicates allowed'
+        : '';
     document.getElementById('set-selection').innerHTML = `
         <h3>Random Draft - Select Sets</h3>
-        <p>Players: <b>${randomPlayerCount}</b> &mdash; protocols required: <b>${randomPlayerCount * 3}</b></p>
+        <p>Players: <b>${randomPlayerCount}</b> &mdash; protocols required: <b>${randomPlayerCount * 3}</b>${duplicatesNote}</p>
         <div id="set-checkboxes"></div>
         <button id="confirm-sets">Confirm Sets</button>
         <button id="start-over-button">Start Over</button>
@@ -366,8 +378,10 @@ document.getElementById('random-draft-confirm').addEventListener('click', () => 
         return;
     }
 
+    const allowDuplicates = document.getElementById('random-allow-duplicates').checked;
+
     error.classList.add('hidden');
-    proceedWithRandomDraft(playerCount);
+    proceedWithRandomDraft(playerCount, allowDuplicates);
 });
 
 document.getElementById('random-draft-config').addEventListener('keydown', (e) => {
@@ -521,19 +535,34 @@ function blindEliminationDraft() {
     });
 }
 
-// Random Draft logic: deal 3 unique protocols to each player at random
+// Random Draft logic: deal 3 protocols to each player
+// - Duplicates off: sample without replacement across the whole pool
+// - Duplicates on: each player samples 3 distinct protocols from the full pool
 function randomDraft() {
-    // Shuffle a copy of the available pool (Fisher–Yates)
-    const shuffled = availablePool.slice();
-    for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
+    let pools;
 
-    // Deal 3 per player; the confirmSets() check guarantees enough cards exist
-    const pools = [];
-    for (let p = 0; p < randomPlayerCount; p++) {
-        pools.push(shuffled.slice(p * 3, p * 3 + 3));
+    if (randomAllowDuplicates) {
+        // Each player draws 3 distinct protocols; different players may overlap.
+        pools = [];
+        for (let p = 0; p < randomPlayerCount; p++) {
+            const shuffled = availablePool.slice();
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            pools.push(shuffled.slice(0, 3));
+        }
+    } else {
+        // Single shuffle, deal disjoint chunks — no duplicates anywhere
+        const shuffled = availablePool.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        pools = [];
+        for (let p = 0; p < randomPlayerCount; p++) {
+            pools.push(shuffled.slice(p * 3, p * 3 + 3));
+        }
     }
 
     endRandomDraft(pools);
@@ -621,6 +650,7 @@ function resetApp() {
     selectionsRemaining = 0;
     blindEliminationPoolSize = BLIND_POOL_DEFAULT;
     randomPlayerCount = RANDOM_PLAYERS_DEFAULT;
+    randomAllowDuplicates = false;
 
     // Reset the UI
     document.getElementById('draft-type').classList.remove('hidden');

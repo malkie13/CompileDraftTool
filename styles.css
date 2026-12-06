@@ -284,3 +284,65 @@ For new protocols, copy / paste the following code and modify as desired.
     gap: 10px;
     margin: 12px 0;
 }
+
+/* ---- Toggle switch (Random Draft duplicates option) ---- */
+.toggle-option {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 16px;
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.95em;
+    font-weight: bold;
+    color: #fff;
+    user-select: none;
+}
+
+.toggle-option input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.toggle-track {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    border: 3px solid #fff;
+    background: rgba(21, 33, 48, 0.764);
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    flex-shrink: 0;
+}
+
+.toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+}
+
+.toggle-option input[type="checkbox"]:checked + .toggle-track {
+    background: rgba(238, 95, 245, 0.35);
+    border-color: #ee5ff5;
+    box-shadow: 0 0 8px #ee5ff5aa;
+}
+
+.toggle-option input[type="checkbox"]:checked + .toggle-track .toggle-thumb {
+    transform: translateX(20px);
+}
+
+.toggle-option input[type="checkbox"]:focus-visible + .toggle-track {
+    outline: 2px dashed #ee5ff5;
+    outline-offset: 4px;
+}
+
+.toggle-label {
+    line-height: 1.2;
+}
