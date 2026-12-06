@@ -3,9 +3,12 @@
 
 Added new feature - 
 Random Draft: Prompts for a number of players, set selection, and then provides a randomly chosen set of three protocols per player.
-By default, it does not allow for duplicate protocols between player sets, however you can toggle duplicates and it will allow for the possibility of a given protocol showing up in multiple player's sets (this will mimic the event kit boosters, which are random, but may have multiple players having the same protocol).
 
-Moved the Start Over button.
+By default, it does not allow for duplicate protocols between player sets and requires a minimum number of protocols of 3 * player count (6 for two players, 12 for four players, 24 for 8 players, etc). If the selected sets don't meet that minimum, it will prompt you and you cannot proceed until that minimum is met. 
+
+In an attempt to mimic Event Kit 01 you may enable duplicates. Event Kit 01 draws from the pool of 15 protocols in MN01 and AX01 to create random boosters of 3 protocols per player (8 players total) with the possibility of cross-player duplicates. That means that theoretically all 8 players could have Death as one of their protocols and no player would have two or three of the same protocol in a single booster. For the tool, the minimum number of protocols is 3 regardless of player count, since you need 3 unique protocols for a single player, though two, three, four, etc. players could, conceivably, have the same three protocols. If you are using this tool while playing with physical cards and not using this for a digital version (which will likely have it's own limitations for duplicates, or not, depending on how it's built), this could result in you needing more copies of a single protocol than you have (unless you have 8 copies of all three Main and Aux releases, or whatever sets you limited this to). How useful the duplicate-allowing version of Random Draft is for you will vary wildly based on how much of a card hoarding gremlin you are. 
+
+Oh, and I moved the Start Over button.
 
 -UPDATED Nov 25, 2026-
 
