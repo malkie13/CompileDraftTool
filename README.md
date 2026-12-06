@@ -1,4 +1,11 @@
 # CompileDraftTool
+-UPDATED Nov 25, 2026 -
+Update to allow for the selection of different Blind Elimination Draft Pool sizes
+- Currently limited 8 to 12
+- 8 is the functional minimum as you need 6 to draft from and each player eliminates 1 from the blind pool (6+2=8).
+- 9 is the default as that's how the Blind Elimination Draft was created between BGG and the original Compile Discord server. I prefer this both for familiarity's sake (it used to only be 9) and because having the one extra keeps an element of choice throughout each step of the draft.
+- 12 was chosen arbitrarily as an upper limit, and even then feels a little silly. There are 12 protocols in any of the Main boxes, and each release (01, 02, 03) has 15 protocols. Going higher than 12 and you may as well simply draft from a full release (Main + Aux).
+
 -UPDATED Jul 14, 2026- Added MN03 and AX03, Styles Updated
 (Styles taken from https://github.com/chuckplayer/compile )
 Drafting tool for the Compile card game.
